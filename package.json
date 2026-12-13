@@ -3,8 +3,16 @@
   "private": true,
   "version": "2.0.0",
   "description": "Pedagogical AI-assisted musical live coding studio built with Strudel, React, TypeScript, and Electron",
-  "author": "Strudel Mentor Contributors",
+  "author": "Felipe Rojas (Felipe-ING-Rojas)",
   "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/Felipe-ING-Rojas/strudel-mentor#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Felipe-ING-Rojas/strudel-mentor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Felipe-ING-Rojas/strudel-mentor/issues"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {

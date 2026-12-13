@@ -6,7 +6,7 @@
 *Pedagogical AI-assisted musical live coding studio powered by Strudel (Web & Desktop)*
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-emerald.svg)](./LICENSE)
-[![Release](https://img.shields.io/github/v/release/aunato/strudel-mentor?color=10B981&label=Release)](https://github.com/aunato/strudel-mentor/releases)
+[![Release](https://img.shields.io/github/v/release/Felipe-ING-Rojas/strudel-mentor?color=10B981&label=Release)](https://github.com/Felipe-ING-Rojas/strudel-mentor/releases)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
@@ -14,7 +14,7 @@
 [![Electron](https://img.shields.io/badge/Desktop-Electron-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![LLM Support](https://img.shields.io/badge/AI-Gemini_%7C_OpenAI_%7C_Ollama_%7C_LM_Studio-22D3EE)](#conexión-con-ia-nube-y-local--ai-provider-setup)
 
-[Español](#-español) · [English](#-english) · [Descargar Instalador (Releases)](https://github.com/aunato/strudel-mentor/releases)
+[Español](#-español) · [English](#-english) · [Descargar Instalador (Releases)](https://github.com/Felipe-ING-Rojas/strudel-mentor/releases)
 
 </div>
 
@@ -129,14 +129,14 @@ Haz clic en el botón de configuración de IA en la esquina superior del **Chat 
 ### Descarga e Instalación (Web y Desktop)
 
 #### Descarga directa (Instalador Desktop)
-Descarga el instalador listo para usar desde la sección **[GitHub Releases](https://github.com/aunato/strudel-mentor/releases)**.
+Descarga el instalador listo para usar desde la sección **[GitHub Releases](https://github.com/Felipe-ING-Rojas/strudel-mentor/releases)**.
 
 #### Compilación desde código fuente
 **Requisitos previos:** Node.js `>= 20` y npm.
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/aunato/strudel-mentor.git
+git clone https://github.com/Felipe-ING-Rojas/strudel-mentor.git
 cd strudel-mentor
 
 # 2. Instalar dependencias
@@ -180,7 +180,7 @@ npm run dist:linux   # Linux (.AppImage + .deb)
 
 ### Quick Start
 ```bash
-git clone https://github.com/aunato/strudel-mentor.git
+git clone https://github.com/Felipe-ING-Rojas/strudel-mentor.git
 cd strudel-mentor
 npm install
 npm run dev          # Web dev server (http://localhost:5173)
@@ -191,7 +191,7 @@ npm run dist:mac     # Build macOS .dmg installer
 npm run dist:linux   # Build Linux .AppImage / .deb package
 ```
 
-Prebuilt installers are published under **[GitHub Releases](https://github.com/aunato/strudel-mentor/releases)**.
+Prebuilt installers are published under **[GitHub Releases](https://github.com/Felipe-ING-Rojas/strudel-mentor/releases)**.
 
 ---
 
