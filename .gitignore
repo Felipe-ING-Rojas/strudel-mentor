@@ -1,0 +1,46 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dependencies & Web Build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Desktop Packaging & Installers (Electron / Tauri)
+release
+out
+dist-electron
+src-tauri/target
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.blockmap
+
+# Environment & Signing Secrets
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
