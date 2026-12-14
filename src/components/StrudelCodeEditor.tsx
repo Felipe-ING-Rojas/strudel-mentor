@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { javascript } from '@codemirror/lang-javascript';
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
@@ -65,77 +65,82 @@ export function StrudelCodeEditor({
     callbacksRef.current = { onChange, onEvaluateShortcut, onStopShortcut };
   }, [onChange, onEvaluateShortcut, onStopShortcut]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const parent = containerRef.current;
     if (!parent) return;
 
-    const studioTheme = themes.tokyoNight ?? themes.strudelTheme ?? [];
+    let view: EditorView | null = null;
+    try {
+      const studioTheme = themes.tokyoNight ?? themes.strudelTheme ?? [];
 
-    const state = EditorState.create({
-      doc: code,
-      extensions: [
-        basicSetup,
-        lineNumbers(),
-        highlightActiveLine(),
-        highlightActiveLineGutter(),
-        EditorView.lineWrapping,
-        javascript(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        studioTheme,
-        highlightedLineField,
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged && !isExternalSyncRef.current) {
-            callbacksRef.current.onChange(update.state.doc.toString());
-          }
-        }),
-        Prec.highest(
-          keymap.of([
-            {
-              key: 'Ctrl-Enter',
-              run: () => {
-                callbacksRef.current.onEvaluateShortcut();
-                return true;
+      const state = EditorState.create({
+        doc: code,
+        extensions: [
+          basicSetup,
+          lineNumbers(),
+          highlightActiveLine(),
+          highlightActiveLineGutter(),
+          EditorView.lineWrapping,
+          javascript(),
+          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          studioTheme,
+          highlightedLineField,
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged && !isExternalSyncRef.current) {
+              callbacksRef.current.onChange(update.state.doc.toString());
+            }
+          }),
+          Prec.highest(
+            keymap.of([
+              {
+                key: 'Ctrl-Enter',
+                run: () => {
+                  callbacksRef.current.onEvaluateShortcut();
+                  return true;
+                },
               },
-            },
-            {
-              key: 'Mod-Enter',
-              run: () => {
-                callbacksRef.current.onEvaluateShortcut();
-                return true;
+              {
+                key: 'Mod-Enter',
+                run: () => {
+                  callbacksRef.current.onEvaluateShortcut();
+                  return true;
+                },
               },
-            },
-            {
-              key: 'Alt-Enter',
-              run: () => {
-                callbacksRef.current.onEvaluateShortcut();
-                return true;
+              {
+                key: 'Alt-Enter',
+                run: () => {
+                  callbacksRef.current.onEvaluateShortcut();
+                  return true;
+                },
               },
-            },
-            {
-              key: 'Ctrl-.',
-              run: () => {
-                callbacksRef.current.onStopShortcut();
-                return true;
+              {
+                key: 'Ctrl-.',
+                run: () => {
+                  callbacksRef.current.onStopShortcut();
+                  return true;
+                },
               },
-            },
-            {
-              key: 'Alt-.',
-              preventDefault: true,
-              run: () => {
-                callbacksRef.current.onStopShortcut();
-                return true;
+              {
+                key: 'Alt-.',
+                preventDefault: true,
+                run: () => {
+                  callbacksRef.current.onStopShortcut();
+                  return true;
+                },
               },
-            },
-          ]),
-        ),
-      ],
-    });
+            ]),
+          ),
+        ],
+      });
 
-    const view = new EditorView({ state, parent });
-    viewRef.current = view;
+      view = new EditorView({ state, parent });
+      viewRef.current = view;
+    } catch (err) {
+      console.error('[StrudelCodeEditor] Error al inicializar CodeMirror:', err);
+    }
 
     return () => {
-      view.destroy();
+      view?.destroy();
       viewRef.current = null;
     };
     // Mount editor once; external code updates are synced in the effect below
