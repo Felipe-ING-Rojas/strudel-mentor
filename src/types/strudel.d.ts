@@ -1,13 +1,33 @@
 declare module '@strudel/core' {
+  export interface StrudelPatternLike {
+    getPainters?: () => Array<
+      (
+        ctx: CanvasRenderingContext2D | undefined,
+        time: number,
+        haps: unknown[],
+        drawTime: [number, number],
+      ) => void
+    >;
+  }
+
   export interface ReplState {
     schedulerError?: Error;
     evalError?: Error;
     error?: Error;
     code: string;
     activeCode: string;
-    pattern?: unknown;
+    pattern?: StrudelPatternLike;
     miniLocations: Array<[number, number]>;
-    widgets: unknown[];
+    widgets: Array<{
+      type: string;
+      from: number;
+      to: number;
+      id?: string;
+      value?: string | number;
+      min?: number;
+      max?: number;
+      step?: number;
+    }>;
     pending: boolean;
     started: boolean;
     isDirty?: boolean;
@@ -44,7 +64,14 @@ declare module '@strudel/core' {
     onEvalError?: (error: Error) => void;
     beforeEval?: (bag: { code: string }) => Promise<void> | void;
     beforeStart?: () => Promise<void> | void;
-    afterEval?: (options: { code: string; pattern: unknown; meta?: { miniLocations?: Array<[number, number]> } }) => void;
+    afterEval?: (options: {
+      code: string;
+      pattern: StrudelPatternLike;
+      meta?: {
+        miniLocations?: Array<[number, number]>;
+        widgets?: ReplState['widgets'];
+      };
+    }) => void;
     onToggle?: (started: boolean) => void;
     onUpdateState?: (state: ReplState) => void;
     id?: string;
@@ -89,6 +116,40 @@ declare module '@strudel/soundfonts' {
   export function registerSoundfonts(): Promise<void>;
 }
 
+declare module '@strudel/tonal' {
+  export function scale(scaleName: string): unknown;
+  export function chord(chordName: string): unknown;
+}
+
+declare module '@strudel/draw' {
+  import type { ReplScheduler } from '@strudel/core';
+
+  export class Drawer {
+    constructor(
+      onDraw: (
+        haps: unknown[],
+        time: number,
+        drawTime: [number, number],
+        painters?: Array<
+          (
+            ctx: CanvasRenderingContext2D | undefined,
+            time: number,
+            haps: unknown[],
+            drawTime: [number, number],
+          ) => void
+        >,
+      ) => void,
+      drawTime?: [number, number],
+    );
+    start(scheduler: ReplScheduler): void;
+    stop(): void;
+    setDrawTime(drawTime: [number, number]): void;
+    invalidate(scheduler: ReplScheduler, time?: number): void;
+  }
+
+  export function cleanupDraw(removeCanvases?: boolean, id?: string): void;
+}
+
 declare module '@strudel/transpiler' {
   export function transpiler(code: string, options?: Record<string, unknown>): {
     output: string;
@@ -112,6 +173,18 @@ declare module '@strudel/codemirror' {
   export function flash(view: EditorView, ms?: number): void;
   export function activateTheme(themeName: string): void;
   export function initTheme(themeName: string): void;
+  export function updateSliderWidgets(view: EditorView, widgets: unknown[]): void;
+  export function updateWidgets(view: EditorView, widgets: unknown[]): void;
+  export function slider(value: number, min?: number, max?: number, step?: number): unknown;
+  export function sliderWithID(
+    id: string,
+    value: number,
+    min?: number,
+    max?: number,
+    step?: number,
+  ): unknown;
+  export const sliderPlugin: Extension;
+  export const widgetPlugin: Extension;
   export const themes: Record<string, Extension>;
   export const basicSetup: Extension;
 }

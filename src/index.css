@@ -100,3 +100,25 @@
 .animate-auto-countdown {
   animation: autoCountdownBar 5s linear forwards;
 }
+
+/* Inline Strudel sliders (`slider(...)`) and canvas visualizers (`._scope()`, `._pianoroll()`) */
+.strudel-editor-host .cm-slider {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+
+.strudel-editor-host .cm-slider input[type="range"] {
+  accent-color: #34d399;
+  cursor: pointer;
+}
+
+.strudel-editor-host .cm-widgetBuffer + canvas,
+.strudel-editor-host canvas {
+  display: block;
+  margin: 6px 0 8px 16px;
+  border-radius: 6px;
+  border: 1px solid rgba(39, 39, 42, 0.9);
+  background-color: rgba(9, 9, 11, 0.85);
+}

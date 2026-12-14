@@ -13,7 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import { MAX_BPM, MIN_BPM } from '../hooks/useStrudelEngine';
-import type { AudioVisualMetrics, EngineStatus } from '../types/mentor';
+import type {
+  AudioVisualMetrics,
+  EngineStatus,
+  StrudelWidgetConfig,
+} from '../types/mentor';
 import { AudioVisualizer } from './AudioVisualizer';
 import { StrudelCodeEditor } from './StrudelCodeEditor';
 
@@ -21,6 +25,7 @@ export interface StudioPanelProps {
   code: string;
   highlightedLine: number | null;
   highlightToken: number;
+  widgets: StrudelWidgetConfig[];
   status: EngineStatus;
   isPlaying: boolean;
   isLoadingSamples: boolean;
@@ -44,6 +49,7 @@ export function StudioPanel({
   code,
   highlightedLine,
   highlightToken,
+  widgets,
   status,
   isPlaying,
   isLoadingSamples,
@@ -321,6 +327,7 @@ export function StudioPanel({
           code={code}
           highlightedLine={highlightedLine}
           highlightToken={highlightToken}
+          widgets={widgets}
           onChange={onCodeChange}
           onEvaluateShortcut={onPlay}
           onStopShortcut={onStop}

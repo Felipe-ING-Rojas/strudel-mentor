@@ -2,18 +2,28 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import {
   AlertCircle,
   Clock,
+  Disc3,
   Layers,
   Loader2,
+  Play,
   Send,
   Settings2,
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { MASTERCLASS_PRESETS } from '../data/masterclassPresets';
 import {
   isLlmConfigReady,
   LLM_PROVIDER_PRESETS,
 } from '../services/llmProviderService';
-import type { ChatMessage, LearningMode, LlmProviderConfig } from '../types/mentor';
+import type {
+  ChatMessage,
+  LearningMode,
+  LlmProviderConfig,
+  MasterclassPreset,
+} from '../types/mentor';
+
+const APP_VERSION = 'v2.1.0';
 
 const EXAMPLE_PROMPTS = [
   'Crea un beat lo-fi relajado con batería, bajo y acordes cálidos',
@@ -60,6 +70,7 @@ export interface ChatMentorPanelProps {
   onOpenAiSettings: () => void;
   onChangeLearningMode: (mode: LearningMode) => void;
   onSendMessage: (text: string) => void;
+  onLaunchPreset: (preset: MasterclassPreset) => void;
   onNextStep: () => void;
 }
 
@@ -76,9 +87,11 @@ export function ChatMentorPanel({
   onOpenAiSettings,
   onChangeLearningMode,
   onSendMessage,
+  onLaunchPreset,
   onNextStep,
 }: ChatMentorPanelProps) {
   const [inputText, setInputText] = useState('');
+  const [showPresetsBar, setShowPresetsBar] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const preset = LLM_PROVIDER_PRESETS[llmConfig.provider];
@@ -120,9 +133,14 @@ export function ChatMentorPanel({
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
-                Strudel Mentor
-              </h1>
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
+                  Strudel Mentor
+                </h1>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                  {APP_VERSION}
+                </span>
+              </div>
               <p className="text-[11px] text-zinc-400">
                 Profesor interactivo de live coding musical
               </p>
@@ -163,14 +181,68 @@ export function ChatMentorPanel({
               <span className="font-mono text-zinc-300">{llmConfig.model}</span>
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onOpenAiSettings}
-            className="shrink-0 cursor-pointer font-medium text-emerald-400 hover:text-emerald-300"
-          >
-            Cambiar
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPresetsBar((v) => !v)}
+              className="inline-flex cursor-pointer items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300"
+            >
+              <Disc3 className="h-3 w-3" />
+              <span>Presets Pro</span>
+            </button>
+            <span className="text-zinc-700">·</span>
+            <button
+              type="button"
+              onClick={onOpenAiSettings}
+              className="cursor-pointer font-medium text-emerald-400 hover:text-emerald-300"
+            >
+              Cambiar
+            </button>
+          </div>
         </div>
+
+        {/* Collapsible Quick Masterclass Presets Drawer */}
+        {showPresetsBar && (
+          <div className="mt-2.5 rounded-xl border border-cyan-500/25 bg-zinc-950/90 p-2.5">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[10px] font-semibold tracking-wide text-cyan-300 uppercase">
+                Inspiración / Presets Pro (6 capas paso a paso)
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowPresetsBar(false)}
+                className="cursor-pointer text-[10px] text-zinc-400 hover:text-zinc-200"
+              >
+                Ocultar
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {MASTERCLASS_PRESETS.map((presetItem) => (
+                <button
+                  key={presetItem.id}
+                  type="button"
+                  onClick={() => {
+                    onLaunchPreset(presetItem);
+                    setShowPresetsBar(false);
+                  }}
+                  className="group flex cursor-pointer flex-col items-start rounded-lg border border-zinc-800 bg-zinc-900/70 p-2 text-left transition hover:border-cyan-500/40 hover:bg-zinc-900"
+                >
+                  <div className="flex w-full items-center justify-between gap-1">
+                    <span className="truncate text-[11px] font-semibold text-zinc-100 group-hover:text-cyan-300">
+                      {presetItem.title}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-emerald-400">
+                      {presetItem.bpm} BPM
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-zinc-400">
+                    {presetItem.artistInspiration}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Learning Speed Mode Selector */}
         <div className="mt-3">
@@ -226,9 +298,47 @@ export function ChatMentorPanel({
               momento.
             </p>
 
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300 uppercase">
+                  <Disc3 className="h-3.5 w-3.5" />
+                  Inspiración / Presets Pro (Masterclass)
+                </p>
+                <span className="text-[10px] text-zinc-500">
+                  Listos sin API Key
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {MASTERCLASS_PRESETS.map((presetItem) => (
+                  <button
+                    key={presetItem.id}
+                    type="button"
+                    onClick={() => onLaunchPreset(presetItem)}
+                    className="group flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-zinc-800 bg-zinc-950/80 p-2.5 text-left transition hover:border-cyan-500/40 hover:bg-zinc-900"
+                  >
+                    <div className="flex w-full items-center justify-between gap-1.5">
+                      <span className="truncate text-xs font-semibold text-zinc-100 group-hover:text-cyan-300">
+                        {presetItem.title}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+                        <Play className="h-2.5 w-2.5 fill-current" />
+                        {presetItem.bpm}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-medium text-cyan-400/90">
+                      {presetItem.artistInspiration} · {presetItem.genre}
+                    </span>
+                    <p className="line-clamp-2 text-[10px] leading-snug text-zinc-400">
+                      {presetItem.summary}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-3.5 space-y-1.5">
               <p className="text-[11px] font-medium text-zinc-500 uppercase">
-                Prueba un ejemplo:
+                O prueba un prompt con IA:
               </p>
               {EXAMPLE_PROMPTS.map((example) => (
                 <button

@@ -44,5 +44,21 @@ Redactar un **`README.md`** claro, atractivo y profesional (bilingüe Español /
 
 ## Checklist de Entrega Release
 - [ ] El build web (`npm run build`) y el empaquetado desktop compilan sin errores.
-- [ ] En la app de escritorio, `Play`/`Stop`, `dirt-samples`, `setcps` (BPM) y peticiones a `localhost` (Ollama/LM Studio) funcionan sin bloqueos de CSP o autoplay.
+- [ ] En la app de escritorio (`release/win-unpacked/Strudel Mentor.exe`), la interfaz completa (incluyendo CodeMirror, sliders y visualizadores), `Play`/`Stop`, `dirt-samples`, `setcps` (BPM) y peticiones a `localhost` (Ollama/LM Studio) funcionan sin pantalla negra ni bloqueos de CSP o autoplay.
 - [ ] `LICENSE` (AGPL-3.0), `.gitignore`, `README.md` y `docs/screenshots/` están completos y verificados antes de publicar en GitHub.
+
+---
+
+## Regla Permanente de Versionado Continuo y Publicación en GitHub (OBLIGATORIA)
+
+Con **cada actualización del proyecto —por muy pequeño que sea el cambio—**, es obligatorio ejecutar el ciclo completo de release:
+
+1. **Incremento de Versionado Semántico (`MAJOR.MINOR.PATCH`):**
+   - Actualizar `"version"` en `package.json` y en cualquier etiqueta/badge de versión visible en la interfaz (por ejemplo, `v2.0.0` → `v2.1.0` por nuevas funciones o `v2.1.1` por correcciones menores).
+2. **Actualización de `README.md` y Changelog:**
+   - Actualizar el `README.md` e incorporar/ampliar la sección **"Novedades / Changelog"** destacando claramente las mejoras de la nueva versión (y renovar capturas en `docs/screenshots/` cuando cambie la interfaz).
+3. **Compilación, Verificación y Publicación de Release en GitHub:**
+   - Ejecutar `npm run build`, verificar el binario desempaquetado (`release/win-unpacked/Strudel Mentor.exe`) y generar el instalador con la nueva versión en el nombre (`release/Strudel Mentor-X.Y.Z-win-x64.exe`).
+   - Hacer `git commit` y `git push` a `https://github.com/Felipe-ING-Rojas/strudel-mentor`.
+   - Crear y publicar el **GitHub Release** correspondiente (`gh release create vX.Y.Z "release/Strudel Mentor-X.Y.Z-win-x64.exe" --repo Felipe-ING-Rojas/strudel-mentor ...`) adjuntando el nuevo instalador `.exe` y notas de lanzamiento claras.
+

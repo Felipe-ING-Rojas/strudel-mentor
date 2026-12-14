@@ -11,7 +11,16 @@ import {
   keymap,
   lineNumbers,
 } from '@codemirror/view';
-import { basicSetup, flash, themes } from '@strudel/codemirror';
+import {
+  basicSetup,
+  flash,
+  sliderPlugin,
+  themes,
+  updateSliderWidgets,
+  updateWidgets,
+  widgetPlugin,
+} from '@strudel/codemirror';
+import type { StrudelWidgetConfig } from '../types/mentor';
 
 const setHighlightedLineEffect = StateEffect.define<number | null>();
 
@@ -43,6 +52,7 @@ export interface StrudelCodeEditorProps {
   code: string;
   highlightedLine: number | null;
   highlightToken: number;
+  widgets: StrudelWidgetConfig[];
   onChange: (nextCode: string) => void;
   onEvaluateShortcut: () => void;
   onStopShortcut: () => void;
@@ -52,6 +62,7 @@ export function StrudelCodeEditor({
   code,
   highlightedLine,
   highlightToken,
+  widgets,
   onChange,
   onEvaluateShortcut,
   onStopShortcut,
@@ -84,6 +95,8 @@ export function StrudelCodeEditor({
           javascript(),
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           studioTheme,
+          sliderPlugin,
+          widgetPlugin,
           highlightedLineField,
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !isExternalSyncRef.current) {
@@ -161,6 +174,32 @@ export function StrudelCodeEditor({
       isExternalSyncRef.current = false;
     }
   }, [code]);
+
+  // Sync inline Strudel sliders (`slider(...)`) and visualizers (`._pianoroll()`, `._scope()`)
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+
+    const docLen = view.state.doc.length;
+    const safeWidgets = widgets.filter(
+      (w) =>
+        typeof w.from === 'number' &&
+        typeof w.to === 'number' &&
+        w.from >= 0 &&
+        w.to >= w.from &&
+        w.to <= docLen,
+    );
+
+    const sliders = safeWidgets.filter((w) => w.type === 'slider');
+    const blockWidgets = safeWidgets.filter((w) => w.type !== 'slider');
+
+    try {
+      updateSliderWidgets(view, sliders);
+      updateWidgets(view, blockWidgets);
+    } catch (err) {
+      console.warn('[StrudelCodeEditor] widget sync warning:', err);
+    }
+  }, [widgets]);
 
   // Apply animated highlight decoration on linea_nueva whenever a new step fires
   useEffect(() => {

@@ -25,6 +25,7 @@ import type {
   FavoriteSnippet,
   LearningMode,
   LlmProviderConfig,
+  MasterclassPreset,
   MentorStep,
 } from './types/mentor';
 
@@ -161,6 +162,48 @@ export function App() {
     void prepareAudio();
     void nextStep();
   }, [prepareAudio, nextStep]);
+
+  const handleLaunchPreset = useCallback(
+    async (preset: MasterclassPreset) => {
+      // Unlock AudioContext immediately inside the user's preset click gesture
+      void prepareAudio();
+
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+      setIsSending(false);
+      cancelSequence();
+      setBpm(preset.bpm);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: createMessageId(),
+          role: 'user',
+          content: `Masterclass Pro: ${preset.title} (${preset.artistInspiration} · ${preset.bpm} BPM)`,
+          timestamp: Date.now(),
+        },
+      ]);
+
+      const finalStep = preset.pasos[preset.pasos.length - 1];
+      historyRef.current = [
+        ...historyRef.current.slice(-6),
+        {
+          role: 'user',
+          text: `Cargué el preset Masterclass "${preset.title}" (${preset.artistInspiration}, ${preset.bpm} BPM).`,
+        },
+        {
+          role: 'model',
+          text: JSON.stringify({
+            resumen: finalStep.explicacion,
+            codigo_final: finalStep.codigo_acumulado,
+          }),
+        },
+      ];
+
+      await startSequence(preset.pasos);
+    },
+    [prepareAudio, cancelSequence, setBpm, startSequence],
+  );
 
   const handleSendMessage = useCallback(
     async (userText: string) => {
@@ -337,6 +380,7 @@ export function App() {
         onOpenAiSettings={() => setIsAiSettingsOpen(true)}
         onChangeLearningMode={handleChangeLearningMode}
         onSendMessage={handleSendMessage}
+        onLaunchPreset={handleLaunchPreset}
         onNextStep={handleNextStep}
       />
 
@@ -344,6 +388,7 @@ export function App() {
         code={code}
         highlightedLine={highlightedLine}
         highlightToken={highlightToken}
+        widgets={engine.editorWidgets}
         status={engine.status}
         isPlaying={engine.isPlaying}
         isLoadingSamples={engine.isLoadingSamples}

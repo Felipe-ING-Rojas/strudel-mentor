@@ -87,3 +87,24 @@ export interface AudioVisualMetrics {
   cyclePhase: number;
   beat: number;
 }
+
+export interface StrudelWidgetConfig {
+  type: string;
+  from: number;
+  to: number;
+  id?: string;
+  value?: string | number;
+  min?: number;
+  max?: number;
+  step?: number;
+}
+
+export interface MasterclassPreset {
+  id: string;
+  title: string;
+  artistInspiration: string;
+  genre: string;
+  bpm: number;
+  summary: string;
+  pasos: MentorStep[];
+}

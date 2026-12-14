@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { slider, sliderWithID } from '@strudel/codemirror';
 import * as strudelCore from '@strudel/core';
 import type { ReplInstance } from '@strudel/core';
+import * as strudelDraw from '@strudel/draw';
 import * as strudelMini from '@strudel/mini';
 import * as strudelSoundfonts from '@strudel/soundfonts';
+import * as strudelTonal from '@strudel/tonal';
 import { transpiler } from '@strudel/transpiler';
 import * as strudelWebaudio from '@strudel/webaudio';
-import type { AudioVisualMetrics, EngineStatus } from '../types/mentor';
+import type {
+  AudioVisualMetrics,
+  EngineStatus,
+  StrudelWidgetConfig,
+} from '../types/mentor';
 
 const DIRT_SAMPLES_SOURCE = 'github:tidalcycles/dirt-samples';
+const REPL_ID = 'strudel-mentor-repl';
+const DEFAULT_DRAW_TIME: [number, number] = [-2, 2];
 
 export const MIN_BPM = 60;
 export const MAX_BPM = 200;
@@ -34,6 +43,7 @@ export interface UseStrudelEngineReturn {
   evalError: string | null;
   activeCode: string;
   bpm: number;
+  editorWidgets: StrudelWidgetConfig[];
   setBpm: (nextBpm: number) => void;
   getAudioMetrics: () => AudioVisualMetrics;
   prepareAudio: () => Promise<boolean>;
@@ -44,6 +54,7 @@ export interface UseStrudelEngineReturn {
 
 export function useStrudelEngine(): UseStrudelEngineReturn {
   const replRef = useRef<ReplInstance | null>(null);
+  const drawerRef = useRef<strudelDraw.Drawer | null>(null);
   const audioUnlockedRef = useRef(false);
   const scopeReadyRef = useRef(false);
   const initPromiseRef = useRef<Promise<boolean> | null>(null);
@@ -65,6 +76,7 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
   const [evalError, setEvalError] = useState<string | null>(null);
   const [activeCode, setActiveCode] = useState('');
   const [bpm, setBpmState] = useState<number>(DEFAULT_BPM);
+  const [editorWidgets, setEditorWidgets] = useState<StrudelWidgetConfig[]>([]);
 
   /**
    * Attaches a passive, read-only AnalyserNode tap to superdough's destinationGain
@@ -120,7 +132,7 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
         console.warn('[useStrudelEngine] No se pudieron cargar dirt-samples:', err);
         if (mountedRef.current) {
           setSamplesWarning(
-            'No se pudieron descargar los samples externos (dirt-samples). Los sintetizadores nativos (sine, triangle, sawtooth, square) siguen funcionando.',
+            'No se pudieron descargar los samples externos (dirt-samples). Los sintetizadores nativos (supersaw, sawtooth, square, triangle, sine, white) siguen funcionando.',
           );
         }
       } finally {
@@ -244,16 +256,52 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
             strudelMini,
             strudelWebaudio,
             strudelSoundfonts,
+            strudelTonal,
+            strudelDraw,
+            { slider, sliderWithID },
           );
           scopeReadyRef.current = true;
         }
 
+        if (!drawerRef.current) {
+          drawerRef.current = new strudelDraw.Drawer(
+            (haps, time, drawTime, painters) => {
+              painters?.forEach((painter) => {
+                try {
+                  painter(undefined, time, haps, drawTime);
+                } catch {
+                  // Prevent any inline canvas draw issue from interrupting audio
+                }
+              });
+            },
+            DEFAULT_DRAW_TIME,
+          );
+        }
+
         if (!replRef.current) {
           replRef.current = strudelCore.repl({
-            id: 'strudel-mentor-repl',
+            id: REPL_ID,
             getTime: () => strudelWebaudio.getAudioContext().currentTime,
             onSchedule: strudelWebaudio.webaudioOutput,
             transpiler,
+            beforeEval: () => {
+              try {
+                strudelDraw.cleanupDraw(true, REPL_ID);
+              } catch {
+                // Ignore cleanup warnings on fresh eval
+              }
+            },
+            afterEval: ({ pattern, meta }) => {
+              if (!mountedRef.current) return;
+              const widgets = (meta?.widgets ?? []) as StrudelWidgetConfig[];
+              setEditorWidgets(widgets);
+
+              if (drawerRef.current && replRef.current) {
+                const hasPainters = (pattern?.getPainters?.().length ?? 0) > 0;
+                drawerRef.current.setDrawTime(hasPainters ? DEFAULT_DRAW_TIME : [0, 0]);
+                drawerRef.current.invalidate(replRef.current.scheduler);
+              }
+            },
             onToggle: (started) => {
               if (!mountedRef.current) return;
               setIsPlaying(started);
@@ -261,6 +309,17 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
                 if (started) return 'playing';
                 return prev === 'error' ? 'error' : 'idle';
               });
+
+              if (started && drawerRef.current && replRef.current) {
+                drawerRef.current.start(replRef.current.scheduler);
+              } else {
+                drawerRef.current?.stop();
+                try {
+                  strudelDraw.cleanupDraw(true, REPL_ID);
+                } catch {
+                  // Ignore cleanup errors
+                }
+              }
             },
             onEvalError: (err) => {
               if (!mountedRef.current) return;
@@ -354,6 +413,7 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
         // If Stop was pressed while repl.evaluate() was awaiting, halt immediately
         if (runId !== playRunIdRef.current) {
           replRef.current.stop();
+          drawerRef.current?.stop();
           strudelWebaudio.resetGlobalEffects();
           return false;
         }
@@ -404,16 +464,18 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
   );
 
   /**
-   * Idempotent clean stop: halts the Cyclist scheduler, disconnects all active
-   * oscillators/reverb/delay buses, and suspends AudioContext so zero residual sound remains.
+   * Idempotent clean stop: halts the Cyclist scheduler and inline Drawer,
+   * disconnects all active oscillators/reverb/delay buses, and suspends AudioContext.
    */
   const stop = useCallback(() => {
     playRunIdRef.current += 1;
 
     try {
+      drawerRef.current?.stop();
       if (replRef.current) {
         replRef.current.stop();
       }
+      strudelDraw.cleanupDraw(true, REPL_ID);
       if (audioUnlockedRef.current) {
         strudelWebaudio.resetGlobalEffects();
         const audioContext = strudelWebaudio.getAudioContext();
@@ -428,6 +490,7 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
       if (mountedRef.current) {
         setIsPlaying(false);
         setStatus('idle');
+        setEditorWidgets([]);
       }
     }
   }, []);
@@ -443,7 +506,9 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
       mountedRef.current = false;
       playRunIdRef.current += 1;
       try {
+        drawerRef.current?.stop();
         replRef.current?.stop();
+        strudelDraw.cleanupDraw(true, REPL_ID);
         if (audioUnlockedRef.current) {
           strudelWebaudio.resetGlobalEffects();
         }
@@ -463,6 +528,7 @@ export function useStrudelEngine(): UseStrudelEngineReturn {
     evalError,
     activeCode,
     bpm,
+    editorWidgets,
     setBpm,
     getAudioMetrics,
     prepareAudio,

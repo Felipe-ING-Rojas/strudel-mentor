@@ -211,10 +211,11 @@ function createMainWindow() {
     mainWindow.webContents.once('did-finish-load', async () => {
       try {
         await new Promise((r) => setTimeout(r, 1200));
-        const report = await mainWindow.webContents.executeJavaScript(`(() => {
+        const testPresets = process.env.STRUDEL_TEST_PRESETS === '1';
+        const report = await mainWindow.webContents.executeJavaScript(`(async () => {
           const root = document.getElementById('root');
           const text = root ? root.innerText : '';
-          return {
+          const base = {
             origin: window.location.origin,
             href: window.location.href,
             isSecureContext: window.isSecureContext,
@@ -222,13 +223,59 @@ function createMainWindow() {
             hasAudioWorklet: typeof window.AudioWorkletNode === 'function',
             rootChildCount: root ? root.children.length : 0,
             hasTitle: text.includes('Strudel Mentor'),
+            hasVersion210: text.includes('v2.1.0'),
             hasStudio: text.includes('Estudio Strudel'),
             hasBpm: text.includes('BPM'),
             hasFavorites: text.includes('Favoritos'),
+            hasPresets: text.includes('French Touch Groove') && text.includes('Acid Live Trance'),
             hasPlayButton: !!document.querySelector('button[title*="Reproducir"]'),
             hasCodeMirror: !!document.querySelector('.cm-editor'),
             codeMirrorTextSample: (document.querySelector('.cm-content')?.textContent || '').slice(0, 80),
+            presetChecks: [],
           };
+
+          if (${testPresets ? 'true' : 'false'}) {
+            const clickByText = (needle) => {
+              const btn = Array.from(document.querySelectorAll('button')).find((b) =>
+                (b.textContent || '').includes(needle)
+              );
+              btn?.click();
+              return !!btn;
+            };
+            clickByText('Rápido');
+            await new Promise((r) => setTimeout(r, 200));
+
+            const presetNames = [
+              'French Touch Groove',
+              'Festival Future Rave Drop',
+              'Hypnotic Peak-Time Techno',
+              'Acid Live Trance',
+            ];
+
+            for (const name of presetNames) {
+              if (!clickByText(name)) {
+                clickByText('Presets Pro');
+                await new Promise((r) => setTimeout(r, 200));
+                clickByText(name);
+              }
+              await new Promise((r) => setTimeout(r, 1800));
+              const statusText = document.querySelector('[role="status"]')?.textContent || '';
+              const alertText = document.querySelector('[role="alert"]')?.textContent || '';
+              const bpmVal = document.querySelector('input[aria-label="Valor numérico de BPM"]')?.value || '';
+              const slidersCount = document.querySelectorAll('.strudel-editor-host .cm-slider input[type="range"]').length;
+              const canvasCount = document.querySelectorAll('.strudel-editor-host canvas').length;
+              base.presetChecks.push({
+                name,
+                statusText,
+                alertText,
+                bpmVal,
+                slidersCount,
+                canvasCount,
+              });
+            }
+          }
+
+          return base;
         })()`);
 
         if (SMOKE_SCREENSHOT_PATH) {
@@ -236,17 +283,31 @@ function createMainWindow() {
           await fs.promises.writeFile(SMOKE_SCREENSHOT_PATH, image.toPNG());
         }
 
+        const presetsOk =
+          !testPresets ||
+          (report.presetChecks.length === 4 &&
+            report.presetChecks.every(
+              (p) =>
+                p.statusText.includes('En vivo') &&
+                !p.alertText &&
+                p.slidersCount >= 1 &&
+                p.canvasCount >= 2,
+            ));
+
         const passed =
           report.isSecureContext &&
           report.hasAudioContext &&
           report.hasAudioWorklet &&
           report.rootChildCount > 0 &&
           report.hasTitle &&
+          report.hasVersion210 &&
           report.hasStudio &&
           report.hasBpm &&
           report.hasFavorites &&
+          report.hasPresets &&
           report.hasPlayButton &&
           report.hasCodeMirror &&
+          presetsOk &&
           rendererErrors.length === 0;
 
         console.log('SMOKE_TEST_RESULT=' + JSON.stringify({ passed, report, rendererErrors }));
